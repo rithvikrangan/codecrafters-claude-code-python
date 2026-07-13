@@ -36,10 +36,22 @@ def execute_bash_tool(tool_args):
     command = tool_args.get("command")
 
     try:
-        result = subprocess.run(command, check=True, capture_output=True, text=True)
-        print(result.stdout)
-    except subprocess.CalledProcessError as e:
-        print(f"Error output: {e.stderr}")
+        result = subprocess.run(
+            command, 
+            shell=True,                    # Important for commands like ls, rm
+            check=False,                   # Don't raise exception on non-zero exit
+            capture_output=True, 
+            text=True,
+            timeout=10
+        )
+        
+        output = result.stdout
+        if result.stderr:
+            output += "\nError: " + result.stderr
+            return output.strip() if output else "Command executed successfully (no output)"
+        
+    except Exception as e:
+        return f"Error executing command: {str(e)}"
 
 
 def main():
