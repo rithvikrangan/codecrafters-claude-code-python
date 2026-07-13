@@ -54,12 +54,25 @@ def main():
         print(f"Tool called: {tool_name}", file=sys.stderr)
         print(f"Arguments: {tool_args}", file=sys.stderr)
 
+        if tool_name == "Read":
+            file_path = tool_args["file_path"]
+            try:
+                with open(file_path, 'r') as f:
+                    content = f.read()
+
+                # This is the most important line for this stage
+                print(content, end="")   # print raw content, no extra newline
+            
+            except Exception as e:
+                print(f"Error reading file: {e}", file=sys.stderr)
+    
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
+    
     #TODO: Uncomment the following line to pass the first stage
     print(chat.choices[0].message.content)
 
