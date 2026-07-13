@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -40,6 +41,18 @@ def main():
             }],
     )
 
+    if chat.choices[0].message.tool_calls:
+        # Get the first tool call
+        tool_call = chat.choices[0].message.tool_calls[0]
+        tool_name = tool_call.function.name
+        tool_argument = tool_call.function.arguments   # This is a JSON string
+
+        # Convert JSON string into Python dictionary
+        tool_args = json.loads(tool_args_str)
+
+        # For now, you can print to see what's happening (for debugging)
+        print(f"Tool called: {tool_name}", file=sys.stderr)
+        print(f"Arguments: {tool_args}", file=sys.stderr)
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
