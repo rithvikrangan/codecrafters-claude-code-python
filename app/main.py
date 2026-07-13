@@ -20,7 +20,7 @@ def execute_read_tool(tool_args):
 def execute_write_tool(tool_args, tool_content):
     file_path = tool_args.get("file_path")
     content = tool_content.get("content")
-    
+
     try:
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(content)
@@ -107,9 +107,8 @@ def main():
 
             if tool_name == "Read":
                 result = execute_read_tool(tool_args)
-
-            elif tool_name == "Write":
-                result = execute_write_tool(tool_args, tool_content)
+                if result == Null:
+                    result = execute_write_tool(tool_args, tool_content)
 
             # Tell the model the result of the tool
                 messages.append({
