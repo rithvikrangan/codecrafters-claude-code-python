@@ -17,7 +17,7 @@ def execute_read_tool(tool_args):
     except Exception as e:
         return f"Error reading file: {str(e)}"
 
-def execute_write_tool(tool_args, tool_content):
+def execute_write_tool(tool_args):
     file_path = tool_args.get("file_path")
     content = tool_content.get("content")
 
@@ -103,12 +103,12 @@ def main():
             tool_name = tool_call.function.name
             tool_args_str = tool_call.function.arguments
             tool_args = json.loads(tool_args_str)
-            tool_content = tool_call.function.content
 
             if tool_name == "Read":
                 result = execute_read_tool(tool_args)
-                if result == Null:
-                    result = execute_write_tool(tool_args, tool_content)
+            
+            elif result == "Write":
+                result = execute_write_tool(tool_args)
 
             # Tell the model the result of the tool
                 messages.append({
