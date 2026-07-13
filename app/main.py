@@ -42,33 +42,30 @@ def main():
     )
 
     #tool call
-    if chat.choices[0].message.tool_calls:
-        # Get the first tool call
-        tool_call = chat.choices[0].message.tool_calls[0]
+    message = chat.choices[0].message
+
+    if message.tool_calls:
+        # Tool call handling (your existing code)
+        tool_call = message.tool_calls[0]
         tool_name = tool_call.function.name
-        tool_args_str = tool_call.function.arguments   # This is a JSON string
-
-        # Convert JSON string into Python dictionary
+        tool_args_str = tool_call.function.arguments
         tool_args = json.loads(tool_args_str)
-
-        # For now, you can print to see what's happening (for debugging)
-        #print(f"Tool called: {tool_name}", file=sys.stderr)
-        #print(f"Arguments: {tool_args}", file=sys.stderr)
 
         if tool_name == "Read":
             file_path = tool_args["file_path"]
             try:
                 with open(file_path, 'r') as f:
                     content = f.read()
-
-                # This is the most important line for this stage
-                print(content, end="")   # print raw content, no extra newline
-            
+                print(content, end="")
             except Exception as e:
                 print(f"Error reading file: {e}", file=sys.stderr)
     
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+    else:
+        # Normal text response (no tool call)
+        if message.content:
+            print(message.content, end="")
+        else:
+            print("No response", end="")   # fallback
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
