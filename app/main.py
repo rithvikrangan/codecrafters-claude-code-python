@@ -2,7 +2,7 @@ import argparse
 import os
 import sys
 import json
-
+import subprocess
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -30,6 +30,16 @@ def execute_write_tool(tool_args):
         return f"Successfully wrote to {file_path}"   # or just "File written successfully"
     except Exception as e:
         return f"Error writing file: {str(e)}"
+
+
+def execute_bash_tool(tool_args):
+    command = tool_args.get("command")
+
+    try:
+        result = subprocess.run(command, check=True, capture_output=True, text=True)
+        print(result.stdout)
+    except subprocess.CalledProcessError as e:
+        print(f"Error output: {e.stderr}")
 
 
 def main():
@@ -87,6 +97,23 @@ def main():
                 }
                 }
             }
+            },
+            {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                "type": "object",
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                    "type": "string",
+                    "description": "The command to execute"
+                    }
+                }
+                }
+            }
             }],
         )
 
@@ -111,6 +138,8 @@ def main():
                 result = execute_read_tool(tool_args)
             elif tool_name == "Write":
                 result = execute_write_tool(tool_args)
+            elif tool_name == "Bash":
+                result = execute_bash_tool(tool_args)
             else:
                 result = f"Unknown tool: {tool_name}"
 
