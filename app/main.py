@@ -8,13 +8,26 @@ from openai import OpenAI
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
+# the read tool execution
 def execute_read_tool(tool_args):
     file_path = tool_args.get("file_path")
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
-            return f.read()                     # Return the content as string
+            return f.read() # Return the content as string
     except Exception as e:
         return f"Error reading file: {str(e)}"
+
+def execute_write_tool(tool_args, tool_content):
+    file_path = tool_args.get("file_path")
+    content = tool_content.get("content")
+    
+    try:
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(content)
+        return f"Successfully wrote to {file_path}"
+    except Exception as e:
+        return f"Error writing file: {str(e)}"
+
 
 def main():
     p = argparse.ArgumentParser()
@@ -50,7 +63,28 @@ def main():
                     "required": ["file_path"]
                     }
                 }
-                }],
+                },
+            {
+            "type": "function",
+            "function": {
+                "name": "Write",
+                "description": "Write content to a file",
+                "parameters": {
+                "type": "object",
+                "required": ["file_path", "content"],
+                "properties": {
+                    "file_path": {
+                    "type": "string",
+                    "description": "The path of the file to write to"
+                    },
+                    "content": {
+                    "type": "string",
+                    "description": "The content to write to the file"
+                    }
+                }
+                }
+            }
+            }],
         )
 
         #tool call
@@ -69,9 +103,13 @@ def main():
             tool_name = tool_call.function.name
             tool_args_str = tool_call.function.arguments
             tool_args = json.loads(tool_args_str)
+            tool_content = tool_call.function.content
 
             if tool_name == "Read":
                 result = execute_read_tool(tool_args)
+
+            elif tool_name == "Write":
+                result = execute_write_tool(tool_args, tool_content)
 
             # Tell the model the result of the tool
                 messages.append({
