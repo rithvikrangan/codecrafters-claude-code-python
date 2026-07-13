@@ -8,6 +8,13 @@ from openai import OpenAI
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
+def execute_read_tool(tool_args):
+    file_path = tool_args.get("file_path")
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            return f.read()                     # Return the content as string
+    except Exception as e:
+        return f"Error reading file: {str(e)}"
 
 def main():
     p = argparse.ArgumentParser()
@@ -18,54 +25,61 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools = [{
-            "type": "function",
-            "function": {
-                "name": "Read",
-                "description": "Read and return the contents of a file",
-                "parameters": {
-                "type": "object",
-                "properties": {
-                    "file_path": {
-                    "type": "string",
-                    "description": "The path to the file to read"
-                    }
-                },
-                "required": ["file_path"]
-                }
-            }
-            }],
-    )
-
-    #tool call
-    message = chat.choices[0].message
-
-    if message.tool_calls:
-        # Tool call handling (your existing code)
-        tool_call = message.tool_calls[0]
-        tool_name = tool_call.function.name
-        tool_args_str = tool_call.function.arguments
-        tool_args = json.loads(tool_args_str)
-
-        if tool_name == "Read":
-            file_path = tool_args["file_path"]
-            try:
-                with open(file_path, 'r') as f:
-                    content = f.read()
-                print(content, end="")
-            except Exception as e:
-                print(f"Error reading file: {e}", file=sys.stderr)
     
-    else:
-        # Normal text response (no tool call)
-        if message.content:
-            print(message.content, end="")
-        else:
-            print("No response", end="")   # fallback
+    # 1. Start conversation with user's prompt
+    messages=[{"role": "user", "content": args.p}]
+    
+    while True:
+        #2. Call Model
+        response = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages= messages,   #send full history
+            tools = [{
+                "type": "function",
+                "function": {
+                    "name": "Read",
+                    "description": "Read and return the contents of a file",
+                    "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                        "type": "string",
+                        "description": "The path to the file to read"
+                        }
+                    },
+                    "required": ["file_path"]
+                    }
+                }
+                }],
+        )
+
+        #tool call
+        message = response.choices[0].message
+        messages.append(message) #save model reply
+
+        # 3. If no tool call → final answer
+        if not message.tool_calls:
+            if message.content:
+                print(message.content, end="")
+            break
+
+        # 4. If there is tool call → execute it
+        for tool_call in message.tool_calls:
+            # Tool call handling (your existing code)
+            tool_name = tool_call.function.name
+            tool_args_str = tool_call.function.arguments
+            tool_args = json.loads(tool_args_str)
+
+            if tool_name == "Read":
+                result = execute_read_tool(tool_args)
+
+            # Tell the model the result of the tool
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,      # Very important
+                    "content": result
+                })
+
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
