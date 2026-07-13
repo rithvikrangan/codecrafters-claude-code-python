@@ -85,7 +85,8 @@ def main():
                         "description": "The path to the file to read"
                         }
                     },
-                    "required": ["file_path"]
+                    "required": ["file_path"],
+                    "additionalProperties": False   # ← Add this
                     }
                 }
                 },
@@ -107,6 +108,7 @@ def main():
                     "description": "The content to write to the file"
                     }
                 }
+                "additionalProperties": False   # ← Add this
                 }
             }
             },
@@ -123,7 +125,8 @@ def main():
                     "type": "string",
                     "description": "The command to execute"
                     }
-                }
+                },
+                "additionalProperties": False   # ← Add this
                 }
             }
             }],
