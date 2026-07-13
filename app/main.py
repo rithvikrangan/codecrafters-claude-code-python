@@ -13,13 +13,13 @@ def execute_read_tool(tool_args):
     file_path = tool_args.get("file_path")
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
-            return f.read() # Return the content as string
+            return f.read() 
     except Exception as e:
         return f"Error reading file: {str(e)}"
 
 def execute_write_tool(tool_args):
     file_path = tool_args.get("file_path")
-    content = tool_args.get("content")          # ← content is inside tool_args
+    content = tool_args.get("content")          
 
     if not file_path or content is None:
         return "Error: Missing file_path or content"
@@ -27,7 +27,7 @@ def execute_write_tool(tool_args):
     try:
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(content)
-        return f"Successfully wrote to {file_path}"   # or just "File written successfully"
+        return f"Successfully wrote to {file_path}"   
     except Exception as e:
         return f"Error writing file: {str(e)}"
 
@@ -38,17 +38,25 @@ def execute_bash_tool(tool_args):
     try:
         result = subprocess.run(
             command, 
-            shell=True,                    # Important for commands like ls, rm
-            check=False,                   # Don't raise exception on non-zero exit
+            shell=True,                    
+            check=False,                   
             capture_output=True, 
             text=True,
-            timeout=10
+            timeout=30                     # increased timeout a bit
         )
         
-        output = result.stdout
+        output = result.stdout.strip()
         if result.stderr:
-            output += "\nError: " + result.stderr
-            return output.strip() if output else "Command executed successfully (no output)"
+            output += "\nError: " + result.stderr.strip()
+        
+        # Always return something useful
+        if not output:
+            if result.returncode == 0:
+                output = "Command executed successfully (no output)"
+            else:
+                output = f"Command failed with exit code {result.returncode}"
+        
+        return output
         
     except Exception as e:
         return f"Error executing command: {str(e)}"
@@ -67,74 +75,79 @@ def main():
     # 1. Start conversation with user's prompt
     messages=[{"role": "user", "content": args.p}]
     
-    while True:
-        #2. Call Model
-        response = client.chat.completions.create(
-            model="anthropic/claude-haiku-4.5",
-            messages= messages,   #send full history
-            tools = [{
-                "type": "function",
-                "function": {
-                    "name": "Read",
-                    "description": "Read and return the contents of a file",
-                    "parameters": {
+    # Tool definitions - fixed schema to avoid 500 error
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "Read",
+                "description": "Read and return the contents of a file",
+                "parameters": {
                     "type": "object",
                     "properties": {
                         "file_path": {
-                        "type": "string",
-                        "description": "The path to the file to read"
+                            "type": "string",
+                            "description": "The path to the file to read"
                         }
                     },
                     "required": ["file_path"],
-                    "additionalProperties": False   # ← Add this
-                    }
+                    "additionalProperties": False
                 }
-                },
-            {
+            }
+        },
+        {
             "type": "function",
             "function": {
                 "name": "Write",
                 "description": "Write content to a file",
                 "parameters": {
-                "type": "object",
-                "required": ["file_path", "content"],
-                "properties": {
-                    "file_path": {
-                    "type": "string",
-                    "description": "The path of the file to write to"
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path of the file to write to"
+                        },
+                        "content": {
+                            "type": "string",
+                            "description": "The content to write to the file"
+                        }
                     },
-                    "content": {
-                    "type": "string",
-                    "description": "The content to write to the file"
-                    }
-                },
-                "additionalProperties": False   # ← Add this
+                    "required": ["file_path", "content"],
+                    "additionalProperties": False
                 }
             }
-            },
-            {
+        },
+        {
             "type": "function",
             "function": {
                 "name": "Bash",
                 "description": "Execute a shell command",
                 "parameters": {
-                "type": "object",
-                "required": ["command"],
-                "properties": {
-                    "command": {
-                    "type": "string",
-                    "description": "The command to execute"
-                    }
-                },
-                "additionalProperties": False   # ← Add this
+                    "type": "object",
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The command to execute"
+                        }
+                    },
+                    "required": ["command"],
+                    "additionalProperties": False
                 }
             }
-            }],
+        }
+    ]
+    
+    while True:
+        #2. Call Model
+        response = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages= messages,   
+            tools = tools,               # using the fixed tools
         )
 
         #tool call
         message = response.choices[0].message
-        messages.append(message) #save model reply
+        messages.append(message) 
 
         # 3. If no tool call → final answer
         if not message.tool_calls:
@@ -144,7 +157,6 @@ def main():
 
         # 4. If there is tool call → execute it
         for tool_call in message.tool_calls:
-            # Tool call handling (your existing code)
             tool_name = tool_call.function.name
             tool_args_str = tool_call.function.arguments
             tool_args = json.loads(tool_args_str)
@@ -161,18 +173,13 @@ def main():
             # Tell the model the result of the tool
             messages.append({
                 "role": "tool",
-                "tool_call_id": tool_call.id,      # Very important
+                "tool_call_id": tool_call.id,      
                 "content": result
             })
 
-
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
+    # You can use print statements as follows for debugging
     print("Logs from your program will appear here!", file=sys.stderr)
 
     
-    #TODO: Uncomment the following line to pass the first stage
-    # print(chat.choices[0].message.content)
-
-
 if __name__ == "__main__":
     main()
