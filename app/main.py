@@ -109,7 +109,7 @@ def main():
 
             if tool_name == "Read":
                 result = execute_read_tool(tool_args)
-            elif result == "Write":
+            elif tool_name == "Write":
                 result = execute_write_tool(tool_args)
             else:
                 result = f"Unknown tool: {tool_name}"
