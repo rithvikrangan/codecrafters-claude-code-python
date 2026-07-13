@@ -107,7 +107,7 @@ def main():
                     "type": "string",
                     "description": "The content to write to the file"
                     }
-                }
+                },
                 "additionalProperties": False   # ← Add this
                 }
             }
