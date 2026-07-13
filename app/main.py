@@ -45,7 +45,7 @@ def main():
         # Get the first tool call
         tool_call = chat.choices[0].message.tool_calls[0]
         tool_name = tool_call.function.name
-        tool_argument = tool_call.function.arguments   # This is a JSON string
+        tool_args_str = tool_call.function.arguments   # This is a JSON string
 
         # Convert JSON string into Python dictionary
         tool_args = json.loads(tool_args_str)
