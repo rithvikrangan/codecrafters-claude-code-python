@@ -41,6 +41,7 @@ def main():
             }],
     )
 
+    #tool call
     if chat.choices[0].message.tool_calls:
         # Get the first tool call
         tool_call = chat.choices[0].message.tool_calls[0]
@@ -51,8 +52,8 @@ def main():
         tool_args = json.loads(tool_args_str)
 
         # For now, you can print to see what's happening (for debugging)
-        print(f"Tool called: {tool_name}", file=sys.stderr)
-        print(f"Arguments: {tool_args}", file=sys.stderr)
+        #print(f"Tool called: {tool_name}", file=sys.stderr)
+        #print(f"Arguments: {tool_args}", file=sys.stderr)
 
         if tool_name == "Read":
             file_path = tool_args["file_path"]
@@ -74,7 +75,7 @@ def main():
 
     
     #TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    #print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
