@@ -40,6 +40,9 @@ def main():
             }],
     )
 
+    if choices:
+        print(choices)
+
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
